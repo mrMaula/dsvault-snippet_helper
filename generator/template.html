@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DS Snippet &amp; Helper Vault</title>
+    <style>
+        :root {
+            --bg-canvas: oklch(0.145 0.01 255);
+            --bg-surface: oklch(0.185 0.012 255);
+            --bg-subtle: oklch(0.225 0.014 255);
+            --bg-code: oklch(0.125 0.01 255);
+            --text-primary: oklch(0.945 0.006 250);
+            --text-secondary: oklch(0.74 0.01 250);
+            --text-muted: oklch(0.62 0.01 250);
+            --border-subtle: oklch(0.275 0.014 255);
+            --border-strong: oklch(0.38 0.018 255);
+            --accent: oklch(0.66 0.15 248);
+            --accent-hover: oklch(0.73 0.15 248);
+            --accent-soft: oklch(0.24 0.045 248);
+            --accent-ink: oklch(0.13 0.012 255);
+            --success-bg: oklch(0.24 0.05 152);
+            --success-text: oklch(0.82 0.12 152);
+            --radius-sm: 4px;
+            --radius-md: 8px;
+            --space-1: 4px;
+            --space-2: 8px;
+            --space-3: 12px;
+            --space-4: 16px;
+            --space-6: 24px;
+            --space-8: 32px;
+            --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+            --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, monospace;
+            --tok-comment: oklch(0.58 0.015 255);
+            --tok-keyword: oklch(0.72 0.16 310);
+            --tok-string: oklch(0.76 0.13 145);
+            --tok-number: oklch(0.78 0.14 65);
+            --tok-func: oklch(0.74 0.14 235);
+            --tok-type: oklch(0.76 0.12 195);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 0.9375rem;
+            line-height: 1.55;
+        }
+
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: var(--space-8) var(--space-4) var(--space-8);
+        }
+
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: var(--space-3);
+            padding-bottom: var(--space-4);
+            border-bottom: 1px solid var(--border-subtle);
+            margin-bottom: var(--space-6);
+            font-weight: bolder;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.015em;
+            line-height: 1.25;
+        }
+
+        .count-meta {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--space-3);
+            margin-bottom: var(--space-4);
+        }
+
+        @media (min-width: 720px) {
+            .controls {
+                grid-template-columns: 2fr repeat(3, minmax(0, 1fr)) auto;
+                align-items: end;
+            }
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-1);
+        }
+
+        label {
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        input[type="search"],
+        select {
+            height: 38px;
+            padding: 0 var(--space-3);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-surface);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 0.875rem;
+            transition: border-color 120ms ease;
+        }
+
+        input[type="search"]::placeholder {
+            color: var(--text-muted);
+        }
+
+        input[type="search"]:focus,
+        select:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+            border-color: var(--accent);
+        }
+
+        button {
+            font-family: var(--font-sans);
+            font-size: 0.875rem;
+            font-weight: 500;
+            line-height: 1;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: background-color 120ms ease, border-color 120ms ease;
+        }
+
+        button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .btn-reset {
+            height: 38px;
+            padding: 0 var(--space-4);
+            border: 1px solid var(--border-strong);
+            background-color: var(--bg-surface);
+            color: var(--text-primary);
+        }
+
+        .btn-reset:hover {
+            background-color: var(--bg-subtle);
+        }
+
+        .type-brief {
+            margin: 0 0 var(--space-3);
+            padding: var(--space-3) var(--space-4);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            background-color: var(--bg-surface);
+            color: var(--text-secondary);
+            font-size: 0.8125rem;
+            line-height: 1.5;
+        }
+
+        .type-brief strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .type-brief-sep {
+            margin: 0 var(--space-2);
+            color: var(--text-muted);
+        }
+
+        .tag-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-2);
+            margin-bottom: var(--space-6);
+        }
+
+        .tag-label {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+            margin-right: var(--space-1);
+        }
+
+        .tag-btn {
+            padding: 6px var(--space-2);
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-surface);
+            color: var(--text-secondary);
+            font-size: 0.8125rem;
+        }
+
+        .tag-btn:hover {
+            border-color: var(--border-strong);
+            color: var(--text-primary);
+        }
+
+        .tag-btn[aria-pressed="true"] {
+            background-color: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-ink);
+        }
+
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-6);
+        }
+
+        .item-entry {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: var(--space-4) var(--space-6);
+        }
+
+        .item-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: var(--space-3);
+            margin-bottom: var(--space-2);
+        }
+
+        .item-title {
+            margin: 0;
+            font-size: 1.125rem;
+            font-weight: 600;
+            line-height: 1.35;
+        }
+
+        .btn-copy {
+            padding: var(--space-2) var(--space-3);
+            border: 1px solid var(--accent);
+            background-color: var(--accent);
+            color: var(--accent-ink);
+        }
+
+        .btn-copy:hover {
+            background-color: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .btn-copy[data-copied="true"] {
+            background-color: var(--success-bg);
+            border-color: var(--success-text);
+            color: var(--success-text);
+        }
+
+        .item-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2);
+            margin-bottom: var(--space-3);
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+
+        .meta-tag {
+            padding: 2px var(--space-2);
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-subtle);
+            color: var(--text-primary);
+        }
+
+        .meta-tag-primary {
+            background-color: var(--accent-soft);
+            color: var(--accent-hover);
+            font-weight: 500;
+        }
+
+        .assumptions {
+            margin: 0 0 var(--space-3);
+            padding-left: var(--space-4);
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .assumptions li+li {
+            margin-top: var(--space-1);
+        }
+
+        .notes {
+            margin: 0 0 var(--space-3);
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            white-space: pre-line;
+        }
+
+        pre {
+            margin: 0;
+            padding: var(--space-4);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-code);
+            overflow-x: auto;
+            font-family: var(--font-mono);
+            font-size: 0.84375rem;
+            line-height: 1.5;
+            color: var(--text-primary);
+        }
+
+        code {
+            font-family: var(--font-mono);
+        }
+
+        .empty-state {
+            padding: var(--space-8);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            background-color: var(--bg-surface);
+            text-align: center;
+            color: var(--text-secondary);
+        }
+        .tok-comment { color: var(--tok-comment); font-style: italic; }
+        .tok-keyword { color: var(--tok-keyword); font-weight: 500; }
+        .tok-string  { color: var(--tok-string); }
+        .tok-number  { color: var(--tok-number); }
+        .tok-func    { color: var(--tok-func); }
+        .tok-type    { color: var(--tok-type); }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>DS Snippet &amp; Helper Vault</h1>
+            <span id="item-count" class="count-meta" aria-live="polite"></span>
+        </header>
+
+        <main>
+            <nav aria-label="Filter dan pencarian">
+                <div class="controls">
+                    <div class="field">
+                        <label for="search-input">Cari judul, tag, asumsi, atau kode</label>
+                        <input id="search-input" type="search" placeholder="Contoh: split, missing, f1, snake_case"
+                            autocomplete="off" />
+                    </div>
+
+                    <div class="field">
+                        <label for="type-filter">Tipe</label>
+                        <select id="type-filter">
+                            <option value="">Semua tipe</option>
+                            <option value="snippet">snippet</option>
+                            <option value="helper">helper</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="category-filter">Kategori</label>
+                        <select id="category-filter">
+                            <option value="">Semua kategori</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="stack-filter">Stack</label>
+                        <select id="stack-filter">
+                            <option value="">Semua stack</option>
+                        </select>
+                    </div>
+
+                    <button id="reset-btn" type="button" class="btn-reset">Reset</button>
+                </div>
+
+                <p class="type-brief">
+                    <strong>Snippet</strong>: potongan kode singkat siap pakai langsung di skrip/notebook.<span
+                        class="type-brief-sep" aria-hidden="true">|</span><strong>Helper</strong>: potongan kode siap pakai yang membantu menyelesaikan tugas tertentu berulang kali.
+                </p>
+
+                <div id="tag-bar" class="tag-bar" aria-label="Filter tag populer"></div>
+            </nav>
+
+            <section id="results" class="item-list" aria-label="Daftar snippet dan helper"></section>
+        </main>
+    </div>
+
+    <script id="vault-data" type="application/json">
+/*__VAULT_DATA__*/
+  </script>
+
+    <script>
+        (function () {
+            const rawData = document.getElementById("vault-data").textContent.trim();
+            const items = rawData ? JSON.parse(rawData) : [];
+
+            const state = {
+                query: "",
+                type: "",
+                category: "",
+                stack: "",
+                tag: "",
+            };
+
+            const searchInput = document.getElementById("search-input");
+            const typeFilter = document.getElementById("type-filter");
+            const categoryFilter = document.getElementById("category-filter");
+            const stackFilter = document.getElementById("stack-filter");
+            const resetBtn = document.getElementById("reset-btn");
+            const tagBar = document.getElementById("tag-bar");
+            const resultsEl = document.getElementById("results");
+            const countEl = document.getElementById("item-count");
+
+            function populateOptions() {
+                const categories = [...new Set(items.map((item) => item.category))].sort();
+                const stacks = [...new Set(items.flatMap((item) => item.stack))].sort();
+                const tags = [...new Set(items.flatMap((item) => item.tags))].sort();
+
+                for (const cat of categories) {
+                    const opt = document.createElement("option");
+                    opt.value = cat;
+                    opt.textContent = cat;
+                    categoryFilter.appendChild(opt);
+                }
+
+                for (const st of stacks) {
+                    const opt = document.createElement("option");
+                    opt.value = st;
+                    opt.textContent = st;
+                    stackFilter.appendChild(opt);
+                }
+
+                if (tags.length > 0) {
+                    const label = document.createElement("span");
+                    label.className = "tag-label";
+                    label.textContent = "Tag:";
+                    tagBar.appendChild(label);
+
+                    for (const tag of tags) {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "tag-btn";
+                        btn.textContent = tag;
+                        btn.setAttribute("aria-pressed", "false");
+                        btn.addEventListener("click", () => {
+                            state.tag = state.tag === tag ? "" : tag;
+                            syncTagButtons();
+                            render();
+                        });
+                        tagBar.appendChild(btn);
+                    }
+                }
+            }
+
+            function syncTagButtons() {
+                const buttons = tagBar.querySelectorAll(".tag-btn");
+                buttons.forEach((btn) => {
+                    btn.setAttribute("aria-pressed", String(btn.textContent === state.tag));
+                });
+            }
+
+            function matchesFilter(item) {
+                if (state.type && item.type !== state.type) return false;
+                if (state.category && item.category !== state.category) return false;
+                if (state.stack && !item.stack.includes(state.stack)) return false;
+                if (state.tag && !item.tags.includes(state.tag)) return false;
+
+                const q = state.query.trim().toLowerCase();
+                if (!q) return true;
+
+                const haystack = [
+                    item.id,
+                    item.title,
+                    item.type,
+                    item.category,
+                    ...item.stack,
+                    ...item.tags,
+                    ...item.assumptions,
+                    item.notes,
+                    item.code,
+                ]
+                    .join("\n")
+                    .toLowerCase();
+
+                return haystack.includes(q);
+            }
+
+            async function copyText(text, buttonEl) {
+                let copied = false;
+                if (navigator.clipboard && window.isSecureContext) {
+                    try {
+                        await navigator.clipboard.writeText(text);
+                        copied = true;
+                    } catch (_) {
+                        copied = false;
+                    }
+                }
+
+                if (!copied) {
+                    const textarea = document.createElement("textarea");
+                    textarea.value = text;
+                    textarea.setAttribute("readonly", "");
+                    textarea.style.position = "fixed";
+                    textarea.style.left = "-9999px";
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    copied = document.execCommand("copy");
+                    document.body.removeChild(textarea);
+                }
+
+                if (copied) {
+                    const original = buttonEl.textContent;
+                    buttonEl.textContent = "Tersalin";
+                    buttonEl.dataset.copied = "true";
+                    window.setTimeout(() => {
+                        buttonEl.textContent = original;
+                        delete buttonEl.dataset.copied;
+                    }, 1400);
+                }
+            }
+
+            function escapeHtml(str) {
+                return str
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+            }
+
+            function highlightCode(code, lang) {
+                const keywords = new Set([
+                    "def", "return", "if", "elif", "else", "for", "while", "in", "not",
+                    "and", "or", "import", "from", "as", "class", "try", "except",
+                    "finally", "with", "True", "False", "None", "SELECT", "FROM",
+                    "WHERE", "AND", "OR", "GROUP", "BY", "ORDER", "LIMIT", "JOIN",
+                    "ON", "AS", "INSERT", "INTO", "VALUES", "UPDATE", "SET"
+                ]);
+                const types = new Set([
+                    "int", "float", "str", "bool", "list", "dict", "set", "tuple",
+                    "DataFrame", "Series"
+                ]);
+
+                const tokenPattern =
+                    /("""[\s\S]*?"""|'''[\s\S]*?'''|#[^\n]*|--[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:_\d+)*(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+
+                let out = "";
+                let lastIndex = 0;
+
+                for (const match of code.matchAll(tokenPattern)) {
+                    const token = match[0];
+                    const index = match.index ?? 0;
+
+                    if (index > lastIndex) {
+                        out += escapeHtml(code.slice(lastIndex, index));
+                    }
+
+                    if (token.startsWith("#") || token.startsWith("--")) {
+                        out += `<span class="tok-comment">${escapeHtml(token)}</span>`;
+                    } else if (
+                        token.startsWith('"') ||
+                        token.startsWith("'") ||
+                        token.startsWith('"""') ||
+                        token.startsWith("'''")
+                    ) {
+                        out += `<span class="tok-string">${escapeHtml(token)}</span>`;
+                    } else if (/^\d/.test(token)) {
+                        out += `<span class="tok-number">${escapeHtml(token)}</span>`;
+                    } else if (keywords.has(token)) {
+                        out += `<span class="tok-keyword">${escapeHtml(token)}</span>`;
+                    } else if (types.has(token)) {
+                        out += `<span class="tok-type">${escapeHtml(token)}</span>`;
+                    } else {
+                        const nextChar = code[index + token.length];
+                        if (nextChar === "(" && lang !== "sql") {
+                            out += `<span class="tok-func">${escapeHtml(token)}</span>`;
+                        } else {
+                            out += escapeHtml(token);
+                        }
+                    }
+
+                    lastIndex = index + token.length;
+                }
+
+                if (lastIndex < code.length) {
+                    out += escapeHtml(code.slice(lastIndex));
+                }
+
+                return out;
+            }
+
+            function render() {
+                const filtered = items.filter(matchesFilter);
+                countEl.textContent = `${filtered.length} dari ${items.length} item`;
+                resultsEl.innerHTML = "";
+
+                if (filtered.length === 0) {
+                    const empty = document.createElement("div");
+                    empty.className = "empty-state";
+                    empty.textContent = "Tidak ada snippet atau helper yang cocok dengan filter saat ini.";
+                    resultsEl.appendChild(empty);
+                    return;
+                }
+
+                for (const item of filtered) {
+                    const article = document.createElement("article");
+                    article.className = "item-entry";
+
+                    const top = document.createElement("div");
+                    top.className = "item-top";
+
+                    const title = document.createElement("h2");
+                    title.className = "item-title";
+                    title.textContent = item.title;
+
+                    const copyBtn = document.createElement("button");
+                    copyBtn.type = "button";
+                    copyBtn.className = "btn-copy";
+                    copyBtn.textContent = "Salin kode";
+                    copyBtn.addEventListener("click", () => copyText(item.code, copyBtn));
+
+                    top.appendChild(title);
+                    top.appendChild(copyBtn);
+                    article.appendChild(top);
+
+                    const meta = document.createElement("div");
+                    meta.className = "item-meta";
+
+                    const typeBadge = document.createElement("span");
+                    typeBadge.className = "meta-tag meta-tag-primary";
+                    typeBadge.textContent = item.type;
+                    meta.appendChild(typeBadge);
+
+                    const catBadge = document.createElement("span");
+                    catBadge.className = "meta-tag";
+                    catBadge.textContent = item.category;
+                    meta.appendChild(catBadge);
+
+                    for (const st of item.stack) {
+                        const stBadge = document.createElement("span");
+                        stBadge.className = "meta-tag";
+                        stBadge.textContent = st;
+                        meta.appendChild(stBadge);
+                    }
+
+                    article.appendChild(meta);
+
+                    if (item.assumptions.length > 0) {
+                        const ul = document.createElement("ul");
+                        ul.className = "assumptions";
+                        for (const assumption of item.assumptions) {
+                            const li = document.createElement("li");
+                            li.textContent = assumption;
+                            ul.appendChild(li);
+                        }
+                        article.appendChild(ul);
+                    }
+
+                    if (item.notes) {
+                        const noteP = document.createElement("p");
+                        noteP.className = "notes";
+                        noteP.textContent = item.notes;
+                        article.appendChild(noteP);
+                    }
+
+                    const pre = document.createElement("pre");
+                    const codeEl = document.createElement("code");
+                    codeEl.className = `language-${item.language}`;
+                    codeEl.innerHTML = highlightCode(item.code, item.language);
+                    pre.appendChild(codeEl);
+                    article.appendChild(pre);
+
+                    resultsEl.appendChild(article);
+                }
+            }
+
+            searchInput.addEventListener("input", (e) => {
+                state.query = e.target.value;
+                render();
+            });
+
+            typeFilter.addEventListener("change", (e) => {
+                state.type = e.target.value;
+                render();
+            });
+
+            categoryFilter.addEventListener("change", (e) => {
+                state.category = e.target.value;
+                render();
+            });
+
+            stackFilter.addEventListener("change", (e) => {
+                state.stack = e.target.value;
+                render();
+            });
+
+            resetBtn.addEventListener("click", () => {
+                state.query = "";
+                state.type = "";
+                state.category = "";
+                state.stack = "";
+                state.tag = "";
+                searchInput.value = "";
+                typeFilter.value = "";
+                categoryFilter.value = "";
+                stackFilter.value = "";
+                syncTagButtons();
+                render();
+            });
+
+            populateOptions();
+            render();
+        })();
+    </script>
+</body>
+
+</html>
