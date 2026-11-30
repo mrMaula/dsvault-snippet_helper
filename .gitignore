@@ -1,5 +1,6 @@
 # Build output
 dist/
+generator/init_vault_files.py
 
 # Python
 __pycache__/

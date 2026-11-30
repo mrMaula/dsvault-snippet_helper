@@ -5,61 +5,149 @@ import sys
 from pathlib import Path
 
 ALLOWED_TYPES = {"snippet", "helper"}
-ALLOWED_CATEGORIES = {"cleaning", "eda", "modeling", "evaluation", "viz", "io"}
+ALLOWED_CATEGORIES = {
+    "data-loading-io",
+    "data-cleaning-preprocessing",
+    "exploratory-data-analysis",
+    "data-splitting-validation",
+    "feature-engineering-pipeline",
+    "modeling-baseline",
+    "model-evaluation-diagnostics",
+    "data-visualization",
+    "statistics-experimentation",
+    "reproducibility-workflow",
+}
 ID_PATTERN = re.compile(r"^[a-z0-9-]+$")
 CODE_BLOCK_PATTERN = re.compile(r"```([a-zA-Z0-9_-]*)\n(.*?)```", re.DOTALL)
 
 
-def parse_frontmatter(raw_text: str, file_path: Path) -> tuple[dict, str]:
-    text = raw_text.lstrip("\ufeff").replace("\r\n", "\n")
-    if not text.startswith("---\n"):
-        raise ValueError(f"{file_path}: missing opening YAML frontmatter '---'")
+# def parse_frontmatter(raw_text: str, file_path: Path) -> tuple[dict, str]:
+#     text = raw_text.lstrip("\ufeff").replace("\r\n", "\n")
+#     if not text.startswith("---\n"):
+#         raise ValueError(f"{file_path}: missing opening YAML frontmatter '---'")
+# 
+#     parts = text.split("\n---\n", 1)
+#     if len(parts) != 2:
+#         raise ValueError(f"{file_path}: missing closing YAML frontmatter '---'")
+# 
+#     fm_block, body = parts
+#     fm_lines = fm_block.splitlines()[1:]
+#     meta: dict = {}
+#     current_list_key: str | None = None
+# 
+#     for line in fm_lines:
+#         stripped = line.strip()
+#         if not stripped or stripped.startswith("#"):
+#             continue
+# 
+#         if re.match(r"^\s*-\s+", line) and current_list_key is not None:
+#             item_val = re.sub(r"^\s*-\s+", "", line).strip().strip('"').strip("'")
+#             meta[current_list_key].append(item_val)
+#             continue
+# 
+#         if ":" not in line:
+#             raise ValueError(f"{file_path}: invalid metadata line -> {line}")
+# 
+#         key, raw_val = line.split(":", 1)
+#         key = key.strip()
+#         val = raw_val.strip()
+#         current_list_key = None
+# 
+#         if val == "":
+#             meta[key] = []
+#             current_list_key = key
+#         elif val.startswith("[") and val.endswith("]"):
+#             inner = val[1:-1].strip()
+#             if not inner:
+#                 meta[key] = []
+#             else:
+#                 meta[key] = [
+#                     part.strip().strip('"').strip("'")
+#                     for part in inner.split(",")
+#                     if part.strip()
+#                 ]
+#         else:
+#             meta[key] = val.strip('"').strip("'")
+# 
+#     return meta, body.strip()
 
-    parts = text.split("\n---\n", 1)
-    if len(parts) != 2:
-        raise ValueError(f"{file_path}: missing closing YAML frontmatter '---'")
+def _clean_scalar(raw_val: str):
+    val = raw_val.strip()
+    if len(val) >= 2 and ((val[0] == '"' and val[-1] == '"') or (val[0] == "'" and val[-1] == "'")):
+        val = val[1:-1]
+    return val
 
-    fm_block, body = parts
-    fm_lines = fm_block.splitlines()[1:]
+
+def _parse_inline_list(raw_val: str) -> list[str]:
+    inner = raw_val.strip()
+    if inner.startswith("[") and inner.endswith("]"):
+        inner = inner[1:-1].strip()
+    if not inner:
+        return []
+    return [_clean_scalar(part) for part in inner.split(",") if _clean_scalar(part)]
+
+def parse_frontmatter(md_text: str, file_path: Path) -> tuple[dict, str]:
+    normalized = md_text.lstrip("\ufeff").replace("\r\n", "\n")
+    lines = normalized.splitlines()
+    if not lines or lines[0].strip() != "---":
+        raise ValueError(f"{file_path}: missing opening '---' frontmatter")
+
+    end_idx = None
+    for i in range(1, len(lines)):
+        if lines[i].strip() == "---":
+            end_idx = i
+            break
+
+    if end_idx is None:
+        raise ValueError(f"{file_path}: missing closing '---' frontmatter")
+
     meta: dict = {}
-    current_list_key: str | None = None
+    current_key: str | None = None
 
-    for line in fm_lines:
+    for line in lines[1:end_idx]:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
 
-        if re.match(r"^\s*-\s+", line) and current_list_key is not None:
-            item_val = re.sub(r"^\s*-\s+", "", line).strip().strip('"').strip("'")
-            meta[current_list_key].append(item_val)
+        # Item list YAML: "- item"
+        if stripped.startswith("- "):
+            if current_key is None:
+                raise ValueError(f"{file_path}: invalid metadata line -> {line}")
+            meta.setdefault(current_key, [])
+            if not isinstance(meta[current_key], list):
+                meta[current_key] = [meta[current_key]] if meta[current_key] else []
+            item_val = _clean_scalar(stripped[2:])
+            meta[current_key].append(item_val)
             continue
 
-        if ":" not in line:
-            raise ValueError(f"{file_path}: invalid metadata line -> {line}")
+        # Baris lanjutan string multiline (tidak ada ':' dan diawali spasi/tab)
+        if ":" not in line and (line.startswith(" ") or line.startswith("\t")) and current_key is not None:
+            existing = meta.get(current_key)
+            if isinstance(existing, list) and existing:
+                existing[-1] = f"{existing[-1]} {stripped}".strip()
+            elif isinstance(existing, str):
+                meta[current_key] = f"{existing} {stripped}".strip()
+            continue
 
-        key, raw_val = line.split(":", 1)
-        key = key.strip()
-        val = raw_val.strip()
-        current_list_key = None
+        # Pasangan key: value (pecah hanya pada ':' pertama agar ':' di dalam teks tetap aman)
+        if ":" in line:
+            key, raw_val = line.split(":", 1)
+            key = key.strip()
+            val_str = raw_val.strip()
+            current_key = key
 
-        if val == "":
-            meta[key] = []
-            current_list_key = key
-        elif val.startswith("[") and val.endswith("]"):
-            inner = val[1:-1].strip()
-            if not inner:
+            if val_str == "":
                 meta[key] = []
+            elif val_str.startswith("[") and val_str.endswith("]"):
+                meta[key] = _parse_inline_list(val_str)
             else:
-                meta[key] = [
-                    part.strip().strip('"').strip("'")
-                    for part in inner.split(",")
-                    if part.strip()
-                ]
-        else:
-            meta[key] = val.strip('"').strip("'")
+                meta[key] = _clean_scalar(val_str)
+            continue
 
-    return meta, body.strip()
+        raise ValueError(f"{file_path}: invalid metadata line -> {line}")
 
+    body = "\n".join(lines[end_idx + 1 :]).strip()
+    return meta, body
 
 def extract_code_and_notes(body: str, file_path: Path) -> tuple[str, str, str]:
     match = CODE_BLOCK_PATTERN.search(body)
@@ -142,6 +230,7 @@ def build_vault(vault_dir: Path, template_path: Path, output_path: Path) -> None
         item = {
             "id": meta["id"],
             "title": meta["title"],
+            "subtitle": meta.get("subtitle", "").strip(),
             "type": meta["type"],
             "category": meta["category"],
             "stack": [s.lower() for s in meta["stack"]],

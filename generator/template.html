@@ -247,6 +247,13 @@
             line-height: 1.35;
         }
 
+        .item-subtitle {
+            margin: 0 0 var(--space-3);
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            line-height: 1.45;
+        }
+
         .btn-copy {
             padding: var(--space-2) var(--space-3);
             border: 1px solid var(--accent);
@@ -330,12 +337,32 @@
             text-align: center;
             color: var(--text-secondary);
         }
-        .tok-comment { color: var(--tok-comment); font-style: italic; }
-        .tok-keyword { color: var(--tok-keyword); font-weight: 500; }
-        .tok-string  { color: var(--tok-string); }
-        .tok-number  { color: var(--tok-number); }
-        .tok-func    { color: var(--tok-func); }
-        .tok-type    { color: var(--tok-type); }
+
+        .tok-comment {
+            color: var(--tok-comment);
+            font-style: italic;
+        }
+
+        .tok-keyword {
+            color: var(--tok-keyword);
+            font-weight: 500;
+        }
+
+        .tok-string {
+            color: var(--tok-string);
+        }
+
+        .tok-number {
+            color: var(--tok-number);
+        }
+
+        .tok-func {
+            color: var(--tok-func);
+        }
+
+        .tok-type {
+            color: var(--tok-type);
+        }
     </style>
 </head>
 
@@ -383,7 +410,8 @@
 
                 <p class="type-brief">
                     <strong>Snippet</strong>: potongan kode singkat siap pakai langsung di skrip/notebook.<span
-                        class="type-brief-sep" aria-hidden="true">|</span><strong>Helper</strong>: potongan kode siap pakai yang membantu menyelesaikan tugas tertentu berulang kali.
+                        class="type-brief-sep" aria-hidden="true">|</span><strong>Helper</strong>: potongan kode siap
+                    pakai yang membantu menyelesaikan tugas tertentu berulang kali.
                 </p>
 
                 <div id="tag-bar" class="tag-bar" aria-label="Filter tag populer"></div>
@@ -399,6 +427,20 @@
 
     <script>
         (function () {
+            const MAX_TOP_TAGS = 20;
+            const CATEGORY_LABELS = {
+                "data-loading-io": "Data Loading & I/O",
+                "data-cleaning-preprocessing": "Data Cleaning & Preprocessing",
+                "exploratory-data-analysis": "Exploratory Data Analysis (EDA)",
+                "data-splitting-validation": "Data Splitting & Validation Setup",
+                "feature-engineering-pipeline": "Feature Engineering & Pipeline",
+                "modeling-baseline": "Modeling & Baseline",
+                "model-evaluation-diagnostics": "Model Evaluation & Diagnostics",
+                "data-visualization": "Data Visualization",
+                "statistics-experimentation": "Statistics & Experimentation",
+                "reproducibility-workflow": "Reproducibility & Workflow Utility",
+            };
+
             const rawData = document.getElementById("vault-data").textContent.trim();
             const items = rawData ? JSON.parse(rawData) : [];
 
@@ -419,15 +461,34 @@
             const resultsEl = document.getElementById("results");
             const countEl = document.getElementById("item-count");
 
-            function populateOptions() {
-                const categories = [...new Set(items.map((item) => item.category))].sort();
-                const stacks = [...new Set(items.flatMap((item) => item.stack))].sort();
-                const tags = [...new Set(items.flatMap((item) => item.tags))].sort();
+            function getTopTags(allItems, limit) {
+                const counts = new Map();
+                for (const item of allItems) {
+                    for (const tag of item.tags || []) {
+                        counts.set(tag, (counts.get(tag) || 0) + 1);
+                    }
+                }
+                return [...counts.entries()]
+                    .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
+                    .slice(0, limit)
+                    .map(([tag]) => tag);
+            }
 
-                for (const cat of categories) {
+            function populateOptions() {
+                const CATEGORY_ORDER = Object.keys(CATEGORY_LABELS);
+                const presentCategories = new Set(items.map((item) => item.category));
+                const orderedCategories = [
+                    ...CATEGORY_ORDER.filter((cat) => presentCategories.has(cat)),
+                    ...[...presentCategories].filter((cat) => !CATEGORY_ORDER.includes(cat)).sort(),
+                ];
+
+                const stacks = [...new Set(items.flatMap((item) => item.stack))].sort();
+                const topTags = getTopTags(items, MAX_TOP_TAGS);
+
+                for (const cat of orderedCategories) {
                     const opt = document.createElement("option");
                     opt.value = cat;
-                    opt.textContent = cat;
+                    opt.textContent = CATEGORY_LABELS[cat] || cat;
                     categoryFilter.appendChild(opt);
                 }
 
@@ -438,13 +499,13 @@
                     stackFilter.appendChild(opt);
                 }
 
-                if (tags.length > 0) {
+                if (topTags.length > 0) {
                     const label = document.createElement("span");
                     label.className = "tag-label";
-                    label.textContent = "Tag:";
+                    label.textContent = "Tag populer:";
                     tagBar.appendChild(label);
 
-                    for (const tag of tags) {
+                    for (const tag of topTags) {
                         const btn = document.createElement("button");
                         btn.type = "button";
                         btn.className = "tag-btn";
@@ -479,6 +540,7 @@
                 const haystack = [
                     item.id,
                     item.title,
+                    item.subtitle,
                     item.type,
                     item.category,
                     ...item.stack,
@@ -630,6 +692,13 @@
                     top.appendChild(copyBtn);
                     article.appendChild(top);
 
+                    if (item.subtitle) {
+                        const subtitleEl = document.createElement("p");
+                        subtitleEl.className = "item-subtitle";
+                        subtitleEl.textContent = item.subtitle;
+                        article.appendChild(subtitleEl);
+                    }
+
                     const meta = document.createElement("div");
                     meta.className = "item-meta";
 
@@ -640,7 +709,7 @@
 
                     const catBadge = document.createElement("span");
                     catBadge.className = "meta-tag";
-                    catBadge.textContent = item.category;
+                    catBadge.textContent = CATEGORY_LABELS[item.category] || item.category;
                     meta.appendChild(catBadge);
 
                     for (const st of item.stack) {
